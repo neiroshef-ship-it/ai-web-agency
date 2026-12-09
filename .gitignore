@@ -1,0 +1,13 @@
+# Локальные и служебные файлы
+.vercel
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# Данные для рассылки и исследования — в публичном репозитории им не место
+*.csv
+*рассылка*.json
+send-*.json
+candidates*.json
+qualification.json
