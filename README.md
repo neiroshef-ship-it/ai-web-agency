@@ -35,6 +35,10 @@ npx serve .
 
 ## Деплой на Vercel
 
+Репозиторий подключён к проекту Vercel: каждый push в `main` запускает новый деплой.
+
+Первичная настройка, если проект создаётся заново:
+
 1. Импортировать репозиторий в Vercel.
 2. Framework Preset — **Other**, build command и output directory оставить пустыми.
 3. Добавить переменные окружения для формы (Project → Settings → Environment Variables):
