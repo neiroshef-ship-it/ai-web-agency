@@ -73,9 +73,14 @@ export default async function handler(request, response) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true })
         });
-        if (!telegram.ok) throw new Error('telegram');
+        if (!telegram.ok) {
+            const info = await telegram.json().catch(() => ({}));
+            console.error('Telegram delivery failed:', info.description || telegram.status);
+            return response.status(502).json({ ok: false, reason: 'delivery', detail: String(info.description || 'telegram_error').slice(0, 200) });
+        }
         return response.status(200).json({ ok: true });
     } catch (error) {
+        console.error('Telegram request failed:', error.message);
         return response.status(502).json({ ok: false, reason: 'delivery' });
     }
 }
