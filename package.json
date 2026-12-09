@@ -1,0 +1,14 @@
+{
+  "name": "ai-web-agency",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Сайт-портфолио AI Web Agency с пятью интерактивными демо-проектами",
+  "scripts": {
+    "dev": "npx --yes serve .",
+    "start": "npx --yes serve ."
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

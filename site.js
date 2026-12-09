@@ -10,21 +10,78 @@ function downloadText(name, text) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const navToggle = document.querySelector('.nav-toggle');
+const siteHeader = document.querySelector('.site-header');
+if (navToggle && siteHeader) {
+    const setMenu = open => {
+        siteHeader.dataset.open = String(open);
+        navToggle.setAttribute('aria-expanded', String(open));
+        navToggle.textContent = open ? 'Закрыть' : 'Меню';
+    };
+    navToggle.addEventListener('click', () => setMenu(siteHeader.dataset.open !== 'true'));
+    siteHeader.addEventListener('click', event => {
+        if (event.target.closest('nav a')) setMenu(false);
+    });
+    document.addEventListener('click', event => {
+        if (siteHeader.dataset.open === 'true' && !event.target.closest('.site-header')) setMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') setMenu(false);
+    });
+}
+
 const agency = document.querySelector('[data-agency]');
 if (agency) {
-    agency.addEventListener('submit', event => {
+    const output = agency.querySelector('output');
+    const button = agency.querySelector('button[type="submit"]');
+    const fallback = agency.querySelector('.fallback-link');
+    agency.addEventListener('submit', async event => {
         event.preventDefault();
         const company = agency.elements.company.value.trim();
         const task = agency.elements.task.value.trim();
+        const contact = agency.elements.contact.value.trim();
+        const website = agency.elements.website.value.trim();
+        output.textContent = '';
+        fallback.hidden = true;
+        if (website) return;
         if (!company || !task) {
-            agency.querySelector('output').textContent = 'Укажите компанию и задачу.';
+            output.textContent = 'Укажите компанию и задачу — этого достаточно, чтобы начать разговор.';
             return;
         }
-        const body = `Компания — ${company}\nЗадача — ${task}`;
-        const output = agency.querySelector('output');
-        output.textContent = body + '\nЕсли почтовая программа не открылась, скопируйте текст и напишите на neiroshef@gmail.com.';
-        window.location.href = 'mailto:neiroshef@gmail.com?subject=' + encodeURIComponent('Обсудить сайт — ' + company) + '&body=' + encodeURIComponent(body);
+        const body = `Компания — ${company}\nКонтакт — ${contact || 'не указан'}\nЗадача — ${task}`;
+        const mailto = 'mailto:neiroshef@gmail.com?subject=' + encodeURIComponent('Обсудить сайт — ' + company) + '&body=' + encodeURIComponent(body);
+        button.disabled = true;
+        button.textContent = 'Отправляем…';
+        try {
+            const response = await fetch('/api/lead', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ company, task, contact })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.ok) throw new Error(data.reason || 'not_sent');
+            agency.reset();
+            output.textContent = 'Заявка отправлена. Ответим на указанный контакт в рабочее время.';
+        } catch (error) {
+            fallback.href = mailto;
+            fallback.hidden = false;
+            output.textContent = 'Серверная отправка сейчас недоступна. Откройте готовое письмо — текст уже заполнен, останется проверить и отправить.';
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Отправить заявку';
+        }
     });
+}
+
+const metrikaId = document.querySelector('meta[name="yandex-metrika"]')?.content;
+if (metrikaId) {
+    (function (m, e, t, r, i, k, a) {
+        m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
+        m[i].l = 1 * new Date();
+        for (let j = 0; j < document.scripts.length; j++) { if (document.scripts[j].src === r) return; }
+        k = e.createElement(t); a = e.getElementsByTagName(t)[0]; k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
+    })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
+    window.ym(Number(metrikaId), 'init', { clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: true });
 }
 
 const booking = document.querySelector('[data-booking]');
