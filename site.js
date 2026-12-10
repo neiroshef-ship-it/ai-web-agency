@@ -72,6 +72,30 @@ if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: 
         }
     }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
     revealItems.forEach(element => observer.observe(element));
+
+    // Страховка для резких прыжков (якоря, перетаскивание ползунка):
+    // всё, что уже выше линии обзора, показываем без ожидания observer.
+    const revealPassed = () => {
+        const limit = innerHeight * 0.94;
+        for (const element of document.querySelectorAll('.reveal:not(.is-in)')) {
+            if (element.getBoundingClientRect().top < limit) {
+                element.classList.add('is-in');
+                observer.unobserve(element);
+            }
+        }
+    };
+    let revealScheduled = false;
+    const onRevealScroll = () => {
+        if (revealScheduled) return;
+        revealScheduled = true;
+        requestAnimationFrame(() => {
+            revealScheduled = false;
+            revealPassed();
+        });
+    };
+    window.addEventListener('scroll', onRevealScroll, { passive: true });
+    window.addEventListener('hashchange', revealPassed);
+    revealPassed();
 }
 
 /* ── подбор решения ────────────────────────────────────────────── */
