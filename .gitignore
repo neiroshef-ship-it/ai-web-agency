@@ -13,3 +13,7 @@ Thumbs.db
 send-*.json
 candidates*.json
 qualification.json
+
+# Скриншоты проверки и чужие референсы — не публикуем
+screenshots/
+referens/

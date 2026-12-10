@@ -10,69 +10,403 @@ function downloadText(name, text) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/* ── главная: шапка, меню, появление блоков ────────────────────── */
 const navToggle = document.querySelector('.nav-toggle');
 const siteHeader = document.querySelector('.site-header');
+
 if (navToggle && siteHeader) {
     const setMenu = open => {
         siteHeader.dataset.open = String(open);
         navToggle.setAttribute('aria-expanded', String(open));
         navToggle.textContent = open ? 'Закрыть' : 'Меню';
+        document.documentElement.classList.toggle('menu-open', open);
     };
     navToggle.addEventListener('click', () => setMenu(siteHeader.dataset.open !== 'true'));
     siteHeader.addEventListener('click', event => {
         if (event.target.closest('nav a')) setMenu(false);
     });
-    document.addEventListener('click', event => {
-        if (siteHeader.dataset.open === 'true' && !event.target.closest('.site-header')) setMenu(false);
-    });
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') setMenu(false);
+        if (event.key === 'Escape' && siteHeader.dataset.open === 'true') setMenu(false);
     });
+    window.addEventListener('resize', () => {
+        if (innerWidth > 900) setMenu(false);
+    }, { passive: true });
+
+    const onScroll = () => { siteHeader.dataset.scrolled = String(window.scrollY > 24); };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
 }
 
-const agency = document.querySelector('[data-agency]');
-if (agency) {
-    const output = agency.querySelector('output');
-    const button = agency.querySelector('button[type="submit"]');
-    const fallback = agency.querySelector('.fallback-link');
-    agency.addEventListener('submit', async event => {
+const reveal = (selector, step = 0) => {
+    document.querySelectorAll(selector).forEach((element, index) => {
+        element.classList.add('reveal');
+        if (step) element.style.setProperty('--rd', (index * step).toFixed(2) + 's');
+    });
+};
+reveal('.hero-band');
+reveal('.hero-facts');
+reveal('.section-head');
+reveal('.case', 0.05);
+reveal('.dir', 0.04);
+reveal('.price-table');
+reveal('.price-aside');
+reveal('.finder');
+reveal('.steps li', 0.05);
+reveal('.about-lead');
+reveal('.about-list > div', 0.05);
+reveal('.about-tech');
+reveal('.faq details', 0.03);
+reveal('.contact-intro');
+reveal('.contact-form');
+reveal('.footer-top');
+
+const revealItems = document.querySelectorAll('.reveal');
+if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    revealItems.forEach(element => element.classList.add('is-in'));
+} else {
+    const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add('is-in');
+            observer.unobserve(entry.target);
+        }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    revealItems.forEach(element => observer.observe(element));
+}
+
+/* ── подбор решения ────────────────────────────────────────────── */
+const finderRoot = document.querySelector('[data-finder]');
+if (finderRoot) {
+    const finderMain = finderRoot.querySelector('[data-finder-main]');
+    const finderBar = finderRoot.querySelector('[data-finder-progress]');
+    const finderCount = finderRoot.querySelector('[data-finder-count]');
+
+    const steps = [
+        {
+            key: 'business',
+            title: 'В каком сегменте работает бизнес?',
+            options: ['Красота и здоровье', 'Строительство и недвижимость', 'Образование', 'Рестораны и гастрономия', 'Гостиницы и туризм', 'Автомобильный бизнес', 'Профессиональные услуги', 'Другой бизнес']
+        },
+        {
+            key: 'site',
+            title: 'Что у вас с сайтом сейчас?',
+            options: [
+                { label: 'Сайта нет — нужен новый', value: 'new' },
+                { label: 'Есть сайт, нужен редизайн', value: 'redesign' },
+                { label: 'Есть сайт, нужны доработки', value: 'improve' }
+            ]
+        },
+        {
+            key: 'goal',
+            title: 'Какая задача главная?',
+            options: [
+                { label: 'Получать больше заявок', value: 'leads' },
+                { label: 'Записывать клиентов', value: 'booking' },
+                { label: 'Показать каталог и цены', value: 'catalog' },
+                { label: 'Принимать заказы', value: 'orders' },
+                { label: 'Автоматизировать обращения', value: 'automate' },
+                { label: 'Достойно рассказать о компании', value: 'present' }
+            ]
+        },
+        {
+            key: 'feature',
+            title: 'Что понадобится дополнительно?',
+            options: [
+                { label: 'Онлайн-запись', value: 'booking' },
+                { label: 'Калькулятор стоимости', value: 'calc' },
+                { label: 'Каталог и корзина', value: 'shop' },
+                { label: 'CRM и уведомления', value: 'crm' },
+                { label: 'Чат-бот или ассистент', value: 'bot' },
+                { label: 'Пока ничего', value: 'none' }
+            ]
+        },
+        {
+            key: 'budget',
+            title: 'На какой бюджет ориентируетесь?',
+            options: [
+                { label: 'До 10 000 ₽', value: 'b10' },
+                { label: '10 000–25 000 ₽', value: 'b25' },
+                { label: '25 000–50 000 ₽', value: 'b50' },
+                { label: 'Больше 50 000 ₽', value: 'b100' },
+                { label: 'Пока не определён', value: 'bunknown' }
+            ]
+        }
+    ];
+
+    const answers = {};
+    let stepIndex = 0;
+
+    const recommend = state => {
+        const rank = { b10: 1, b25: 2, b50: 3, b100: 4, bunknown: 0 }[state.budget] || 0;
+
+        if (state.site === 'redesign') {
+            return {
+                title: 'Редизайн существующего сайта',
+                price: 'Индивидуальный расчёт',
+                service: 'Редизайн сайта',
+                why: 'Сохраняем то, что уже работает, и переделываем структуру, оформление и сценарии под текущие задачи бизнеса.'
+            };
+        }
+        if (state.goal === 'orders' || state.feature === 'shop') {
+            return {
+                title: 'Интернет-магазин',
+                price: 'от 39 900 ₽',
+                service: 'Интернет-магазин',
+                why: 'Каталог, карточки товаров, корзина и оформление заказа. Оплату и доставку подключаем отдельным этапом.'
+            };
+        }
+        if (state.goal === 'automate' || state.feature === 'bot') {
+            return {
+                title: 'AI-ассистент для бизнеса',
+                price: 'от 14 900 ₽',
+                service: 'AI-ассистент',
+                why: 'Берёт на себя типовые обращения и передаёт человеку сложные диалоги — без ручной обработки каждого сообщения.'
+            };
+        }
+        if (state.goal === 'booking' || state.feature === 'booking') {
+            return {
+                title: 'Онлайн-запись',
+                price: 'от 4 900 ₽',
+                service: 'Онлайн-запись',
+                why: 'Клиент сам выбирает услугу, специалиста и время. Часть звонков и переписки снимается сразу.'
+            };
+        }
+        if (state.feature === 'calc') {
+            return {
+                title: 'Бизнес-сайт с калькулятором',
+                price: 'от 14 900 ₽ + расчёт',
+                service: 'Калькулятор',
+                why: 'Сайт объясняет услугу, а калькулятор сразу показывает порядок цен и собирает вводные для точной сметы.'
+            };
+        }
+        if (state.feature === 'crm') {
+            return {
+                title: 'Бизнес-сайт с CRM-интеграцией',
+                price: 'от 14 900 ₽ + интеграция',
+                service: 'CRM-интеграция',
+                why: 'Заявки попадают сразу в CRM, где с ними работают менеджеры, — без ручного переноса из почты.'
+            };
+        }
+        if (state.goal === 'catalog') {
+            return {
+                title: 'Многостраничный сайт',
+                price: 'от 24 900 ₽',
+                service: 'Многостраничный сайт',
+                why: 'Разделы услуг и каталог дают клиенту полную картину, а навигация ведёт к нужному разделу.'
+            };
+        }
+        if (state.goal === 'present' && rank <= 1) {
+            return {
+                title: 'Сайт-визитка',
+                price: 'от 4 900 ₽',
+                service: 'Сайт-визитка',
+                why: 'Компактное представительство компании: деятельность, контакты и способы связи без лишних страниц.'
+            };
+        }
+        if (rank <= 1) {
+            return {
+                title: 'Лендинг',
+                price: 'от 7 900 ₽',
+                service: 'Лендинг',
+                why: 'Одна страница под услугу или продукт с понятным целевым действием и формой заявки.'
+            };
+        }
+        if (rank === 2) {
+            return {
+                title: 'Индивидуальный бизнес-сайт',
+                price: 'от 14 900 ₽',
+                service: 'Индивидуальный бизнес-сайт',
+                why: 'Собственная визуальная концепция, сценарии выбора услуги и формы обратной связи.'
+            };
+        }
+        return {
+            title: 'Многостраничный сайт',
+            price: 'от 24 900 ₽',
+            service: 'Многостраничный сайт',
+            why: 'Расширенная структура, отдельные разделы услуг и запас по функциональности для развития проекта.'
+        };
+    };
+
+    const focusHeading = element => {
+        element.setAttribute('tabindex', '-1');
+        element.focus({ preventScroll: true });
+    };
+
+    const renderStep = () => {
+        const step = steps[stepIndex];
+        finderBar.style.width = ((stepIndex + 1) / steps.length * 100).toFixed(1) + '%';
+        finderCount.textContent = `Шаг ${stepIndex + 1} из ${steps.length}`;
+        finderMain.replaceChildren();
+
+        const title = document.createElement('h3');
+        title.className = 'finder-q';
+        title.textContent = step.title;
+        finderMain.append(title);
+
+        const list = document.createElement('div');
+        list.className = 'finder-options';
+        for (const option of step.options) {
+            const value = typeof option === 'string' ? option : option.value;
+            const label = typeof option === 'string' ? option : option.label;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            button.addEventListener('click', () => {
+                answers[step.key] = value;
+                stepIndex += 1;
+                if (stepIndex < steps.length) renderStep();
+                else renderResult();
+            });
+            list.append(button);
+        }
+        finderMain.append(list);
+
+        if (stepIndex > 0) {
+            const back = document.createElement('button');
+            back.type = 'button';
+            back.className = 'finder-again';
+            back.textContent = '← Назад';
+            back.addEventListener('click', () => {
+                stepIndex -= 1;
+                delete answers[steps[stepIndex].key];
+                renderStep();
+            });
+            finderMain.append(back);
+        }
+        focusHeading(title);
+    };
+
+    const renderResult = () => {
+        const result = recommend(answers);
+        finderBar.style.width = '100%';
+        finderCount.textContent = 'Готово';
+        finderMain.replaceChildren();
+
+        const label = document.createElement('p');
+        label.className = 'result-label';
+        label.textContent = 'Предварительная рекомендация';
+
+        const title = document.createElement('h3');
+        title.textContent = result.title;
+
+        const price = document.createElement('p');
+        price.className = 'result-price';
+        price.textContent = result.price;
+
+        const why = document.createElement('p');
+        why.textContent = result.why;
+
+        const note = document.createElement('p');
+        note.textContent = 'Это ориентир, а не смета. Точный состав работ и стоимость зафиксируем после короткого разговора о задаче.';
+
+        const actions = document.createElement('div');
+        actions.className = 'result-actions';
+
+        const discuss = document.createElement('a');
+        discuss.className = 'button';
+        discuss.href = '#contact';
+        discuss.dataset.service = result.service;
+        discuss.innerHTML = 'Обсудить решение <span class="arrow" aria-hidden="true">↗</span>';
+
+        const again = document.createElement('button');
+        again.type = 'button';
+        again.className = 'finder-again';
+        again.textContent = 'Пройти заново';
+        again.addEventListener('click', () => {
+            for (const key of Object.keys(answers)) delete answers[key];
+            stepIndex = 0;
+            renderStep();
+        });
+
+        actions.append(discuss, again);
+        finderMain.append(label, title, price, why, note, actions);
+        focusHeading(title);
+    };
+
+    renderStep();
+}
+
+/* предзаполнение услуги из карточек и подбора */
+document.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-service]');
+    const form = document.querySelector('[data-agency]');
+    if (!trigger || !form || !form.elements.service) return;
+    const service = trigger.dataset.service;
+    const option = [...form.elements.service.options].find(item => item.value === service || item.text === service);
+    if (option) form.elements.service.value = option.value;
+});
+
+/* ── форма заявки ──────────────────────────────────────────────── */
+const agencyForm = document.querySelector('[data-agency]');
+if (agencyForm) {
+    const statusOutput = agencyForm.querySelector('output');
+    const submitButton = agencyForm.querySelector('button[type="submit"]');
+    const fallbackLink = agencyForm.querySelector('.fallback-link');
+
+    const setStatus = (text, isError = false) => {
+        statusOutput.textContent = text;
+        statusOutput.classList.toggle('is-error', isError);
+    };
+
+    agencyForm.addEventListener('submit', async event => {
         event.preventDefault();
-        const company = agency.elements.company.value.trim();
-        const task = agency.elements.task.value.trim();
-        const contact = agency.elements.contact.value.trim();
-        const website = agency.elements.website.value.trim();
-        output.textContent = '';
-        fallback.hidden = true;
-        if (website) return;
-        if (!company || !task) {
-            output.textContent = 'Укажите компанию и задачу — этого достаточно, чтобы начать разговор.';
+        const data = {
+            name: agencyForm.elements.name.value.trim(),
+            company: agencyForm.elements.company.value.trim(),
+            contact: agencyForm.elements.contact.value.trim(),
+            service: agencyForm.elements.service.value,
+            budget: agencyForm.elements.budget.value,
+            task: agencyForm.elements.task.value.trim(),
+            website: agencyForm.elements.website.value.trim()
+        };
+
+        statusOutput.textContent = '';
+        statusOutput.classList.remove('is-error');
+        fallbackLink.hidden = true;
+
+        if (data.website) return;
+        if (!data.contact || !data.task) {
+            setStatus('Оставьте контакт и короткое описание задачи — этого достаточно, чтобы начать разговор.', true);
             return;
         }
-        const body = `Компания — ${company}\nКонтакт — ${contact || 'не указан'}\nЗадача — ${task}`;
-        const mailto = 'mailto:neiroshef@gmail.com?subject=' + encodeURIComponent('Обсудить сайт — ' + company) + '&body=' + encodeURIComponent(body);
-        button.disabled = true;
-        button.textContent = 'Отправляем…';
+
+        const subject = 'Обсудить проект — ' + (data.company || data.name || 'сайт');
+        const body = [
+            `Имя — ${data.name || 'не указано'}`,
+            `Компания — ${data.company || 'не указана'}`,
+            `Контакт — ${data.contact}`,
+            `Услуга — ${data.service || 'не выбрана'}`,
+            `Бюджет — ${data.budget || 'не определён'}`,
+            '',
+            `Задача:\n${data.task}`
+        ].join('\n');
+        const mailto = 'mailto:neiroshef@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+
+        submitButton.disabled = true;
+        submitButton.textContent = 'Отправляем…';
+
         try {
             const response = await fetch('/api/lead', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ company, task, contact })
+                body: JSON.stringify(data)
             });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok || !data.ok) throw new Error(data.reason || 'not_sent');
-            agency.reset();
-            output.textContent = 'Заявка отправлена. Ответим на указанный контакт в рабочее время.';
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok || !payload.ok) throw new Error(payload.reason || 'not_sent');
+            agencyForm.reset();
+            setStatus('Заявка отправлена. Ответим на указанный контакт в рабочее время.');
         } catch (error) {
-            fallback.href = mailto;
-            fallback.hidden = false;
-            output.textContent = 'Серверная отправка сейчас недоступна. Откройте готовое письмо — текст уже заполнен, останется проверить и отправить.';
+            fallbackLink.href = mailto;
+            fallbackLink.hidden = false;
+            setStatus('Серверная отправка сейчас недоступна. Откройте готовое письмо — текст уже заполнен, останется проверить и отправить.', true);
         } finally {
-            button.disabled = false;
-            button.textContent = 'Отправить заявку';
+            submitButton.disabled = false;
+            submitButton.innerHTML = 'Отправить заявку <span class="arrow" aria-hidden="true">↗</span>';
         }
     });
 }
 
+/* ── Яндекс.Метрика ────────────────────────────────────────────── */
 const metrikaId = document.querySelector('meta[name="yandex-metrika"]')?.content;
 if (metrikaId) {
     (function (m, e, t, r, i, k, a) {
@@ -84,6 +418,7 @@ if (metrikaId) {
     window.ym(Number(metrikaId), 'init', { clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: true });
 }
 
+/* ── демо: запись в салон ──────────────────────────────────────── */
 const booking = document.querySelector('[data-booking]');
 if (booking) {
     const schedule = {
@@ -107,6 +442,7 @@ if (booking) {
     updateBooking();
 }
 
+/* ── демо: расчёт ремонта ──────────────────────────────────────── */
 const estimate = document.querySelector('[data-estimate]');
 if (estimate) {
     function updateEstimate(event) {
@@ -122,6 +458,7 @@ if (estimate) {
     updateEstimate();
 }
 
+/* ── демо: подбор курса ────────────────────────────────────────── */
 const quiz = document.querySelector('[data-quiz]');
 if (quiz) {
     const questions = [
@@ -166,6 +503,7 @@ if (quiz) {
     renderQuiz();
 }
 
+/* ── демо: меню бистро ─────────────────────────────────────────── */
 const menu = document.querySelector('[data-menu]');
 if (menu) {
     const dishes = [
@@ -211,6 +549,7 @@ if (menu) {
     renderMenu('all');
 }
 
+/* ── демо: подбор номера в отеле ───────────────────────────────── */
 const hotel = document.querySelector('[data-hotel]');
 if (hotel) {
     const dateString = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -251,6 +590,7 @@ if (hotel) {
     rooms();
 }
 
+/* ── демо: canvas-арт ──────────────────────────────────────────── */
 for (const canvas of document.querySelectorAll('[data-art]')) {
     const ctx = canvas.getContext('2d');
     const type = canvas.dataset.art;

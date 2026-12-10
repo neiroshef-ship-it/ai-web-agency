@@ -23,6 +23,7 @@ function rateLimited(ip) {
 }
 
 const clean = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+const cleanMultiline = (value, max) => String(value ?? '').replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 
 export default async function handler(request, response) {
     if (request.method !== 'POST') {
@@ -44,11 +45,21 @@ export default async function handler(request, response) {
         }
     }
     body = body || {};
+
+    const name = clean(body.name, 80);
     const company = clean(body.company, 100);
     const contact = clean(body.contact, 120);
-    const task = clean(body.task, 1500);
+    const service = clean(body.service, 60);
+    const budget = clean(body.budget, 40);
+    const task = cleanMultiline(body.task, 1500);
 
-    if (!company || !task) {
+    // Ловушка для ботов: скрытое поле должно оставаться пустым.
+    const honeypot = clean(body.website, 200);
+    if (honeypot) {
+        return response.status(200).json({ ok: true });
+    }
+
+    if (!contact || !task) {
         return response.status(400).json({ ok: false, reason: 'validation' });
     }
 
@@ -61,11 +72,14 @@ export default async function handler(request, response) {
     const text = [
         'Новая заявка с сайта',
         '',
-        `Компания: ${company}`,
-        `Контакт: ${contact || 'не указан'}`,
+        `Имя: ${name || 'не указано'}`,
+        `Компания: ${company || 'не указана'}`,
+        `Контакт: ${contact}`,
+        `Услуга: ${service || 'не выбрана'}`,
+        `Бюджет: ${budget || 'не определён'}`,
         '',
         `Задача:\n${task}`
-    ].join('\n');
+    ].join('\n').slice(0, 3900);
 
     try {
         const telegram = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
