@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /demo.html
 
-Sitemap: https://ai-web-agency-azure.vercel.app/sitemap.xml
+Sitemap: https://www.aiwebagency.ru/sitemap.xml
