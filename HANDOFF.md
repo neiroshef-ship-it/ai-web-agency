@@ -76,8 +76,11 @@
 Сделано: репозиторий открыт, Pages включён (main, корень), домен `www.aiwebagency.ru`
 привязан, сборка `c299a38` готова и отдаётся с IP GitHub Pages. Форма отправляет
 заявки на Vercel `https://ai-web-agency-azure.vercel.app/api/lead` (CORS + OPTIONS).
-Осталось: владельцу поменять DNS у Рег.ру (`@` A 185.199.108–111.153,
-`www` CNAME `neiroshef-ship-it.github.io.`), затем включить Enforce HTTPS.
+DNS у Рег.ру переключён владельцем 2026-12-15: `@` A 185.199.108–111.153,
+`www` CNAME `neiroshef-ship-it.github.io.`. HTTP-сайт работает с GitHub Pages
+быстро (все файлы и превью 200). HTTPS ждёт выпуск сертификата: в кэше DNS
+GitHub до ~23:40 UTC 2026-12-15 держится старый CNAME на Vercel (TTL 21600);
+после истечения — проверить `pages/health`, включить Enforce HTTPS.
 
 ## Журнал
 
