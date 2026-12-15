@@ -70,6 +70,15 @@
 2026-12-11: согласовано владельцем, `git push origin main` выполнен.
 Домен `www.aiwebagency.ru` подключён к Vercel, SSL выпущен, apex редиректит на www.
 
+### P2 · Перенос статики на GitHub Pages — `in-progress`
+Владелец: **OpenCode**
+Файлы: `CNAME`, `.nojekyll`, `site.js`, `api/lead.js`, `tests/lead.test.mjs`, `README.md`
+Сделано: репозиторий открыт, Pages включён (main, корень), домен `www.aiwebagency.ru`
+привязан, сборка `c299a38` готова и отдаётся с IP GitHub Pages. Форма отправляет
+заявки на Vercel `https://ai-web-agency-azure.vercel.app/api/lead` (CORS + OPTIONS).
+Осталось: владельцу поменять DNS у Рег.ру (`@` A 185.199.108–111.153,
+`www` CNAME `neiroshef-ship-it.github.io.`), затем включить Enforce HTTPS.
+
 ## Журнал
 
 - 2026-12-09 · OpenCode: `index.html` переписан под новую концепцию.
@@ -84,3 +93,7 @@
   коммит `44b574c`, `git push origin main` по согласованию владельца.
 - 2026-12-11 · OpenCode: прод проверен — главная 200 и новая версия, ассеты 200,
   `/api/lead` отдаёт 400/405 и `{"ok":true}` на тестовую заявку, apex → 308 на www.
+- 2026-12-15 · OpenCode: перенос статики на GitHub Pages — репозиторий публичный,
+  Pages из `main`, `CNAME` = `www.aiwebagency.ru`, `.nojekyll`; сборка `c299a38`
+  отдаёт страницу с IP GitHub Pages. `api/lead.js` получил CORS и `OPTIONS`,
+  `site.js` на GitHub Pages шлёт форму на Vercel; тесты 15/15. Ждём смену DNS.
