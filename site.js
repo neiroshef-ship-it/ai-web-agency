@@ -410,7 +410,12 @@ if (agencyForm) {
         submitButton.textContent = 'Отправляем…';
 
         try {
-            const response = await fetch('/api/lead', {
+            // На Vercel и локально функция доступна по относительному пути;
+            // на GitHub Pages — по постоянному адресу проекта Vercel.
+            const leadEndpoint = /(^|\.)vercel\.app$/.test(location.hostname) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
+                ? '/api/lead'
+                : 'https://ai-web-agency-azure.vercel.app/api/lead';
+            const response = await fetch(leadEndpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)

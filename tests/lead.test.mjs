@@ -9,7 +9,8 @@ function mockResponse() {
         body: undefined,
         setHeader(name, value) { res.headers[name] = value; },
         status(code) { res.statusCode = code; return res; },
-        json(payload) { res.body = payload; return res; }
+        json(payload) { res.body = payload; return res; },
+        end() { res.ended = true; return res; }
     };
     return res;
 }
@@ -154,6 +155,55 @@ test('шестой запрос с одного IP → 429', async () => {
         }
         assert.deepEqual(codes.slice(0, 5), [200, 200, 200, 200, 200]);
         assert.equal(codes[5], 429);
+    } finally {
+        globalThis.fetch = original;
+    }
+});
+
+test('OPTIONS с домена сайта → 204 и CORS-заголовки', async () => {
+    const res = mockResponse();
+    await handler({ method: 'OPTIONS', headers: { origin: 'https://www.aiwebagency.ru' } }, res);
+    assert.equal(res.statusCode, 204);
+    assert.equal(res.ended, true);
+    assert.equal(res.headers['Access-Control-Allow-Origin'], 'https://www.aiwebagency.ru');
+    assert.equal(res.headers['Access-Control-Allow-Methods'], 'POST, OPTIONS');
+    assert.equal(res.headers['Access-Control-Allow-Headers'], 'Content-Type');
+    assert.equal(res.headers.Vary, 'Origin');
+});
+
+test('OPTIONS с чужого домена не получает Allow-Origin', async () => {
+    const res = mockResponse();
+    await handler({ method: 'OPTIONS', headers: { origin: 'https://evil.example' } }, res);
+    assert.equal(res.statusCode, 204);
+    assert.equal(res.headers['Access-Control-Allow-Origin'], undefined);
+});
+
+test('POST с домена сайта получает CORS-заголовок', async () => {
+    process.env.TELEGRAM_BOT_TOKEN = 'token';
+    process.env.TELEGRAM_CHAT_ID = '123';
+    const original = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+    try {
+        const res = mockResponse();
+        await handler(request(ips.trim, { request: { headers: { 'x-forwarded-for': ips.trim, origin: 'https://www.aiwebagency.ru' } } }), res);
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.headers['Access-Control-Allow-Origin'], 'https://www.aiwebagency.ru');
+        assert.equal(res.headers.Vary, 'Origin');
+    } finally {
+        globalThis.fetch = original;
+    }
+});
+
+test('POST с чужого домена не получает CORS-заголовок', async () => {
+    process.env.TELEGRAM_BOT_TOKEN = 'token';
+    process.env.TELEGRAM_CHAT_ID = '123';
+    const original = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+    try {
+        const res = mockResponse();
+        await handler(request('10.0.0.12', { request: { headers: { 'x-forwarded-for': '10.0.0.12', origin: 'https://evil.example' } } }), res);
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.headers['Access-Control-Allow-Origin'], undefined);
     } finally {
         globalThis.fetch = original;
     }

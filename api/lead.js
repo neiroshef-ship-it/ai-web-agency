@@ -22,10 +22,35 @@ function rateLimited(ip) {
     return hits.length > LIMIT;
 }
 
+// Сайт раздаётся со статического хостинга (GitHub Pages), а функция — на Vercel,
+// поэтому запросы с формы приходят cross-origin. Разрешаем только свои домены.
+const ALLOWED_ORIGINS = new Set([
+    'https://www.aiwebagency.ru',
+    'https://aiwebagency.ru',
+    'https://ai-web-agency-azure.vercel.app'
+]);
+
+function applyCors(request, response) {
+    const origin = request.headers?.origin;
+    if (origin && ALLOWED_ORIGINS.has(origin)) {
+        response.setHeader('Access-Control-Allow-Origin', origin);
+        response.setHeader('Vary', 'Origin');
+    }
+}
+
 const clean = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const cleanMultiline = (value, max) => String(value ?? '').replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 
 export default async function handler(request, response) {
+    applyCors(request, response);
+
+    if (request.method === 'OPTIONS') {
+        response.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+        response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        response.setHeader('Access-Control-Max-Age', '86400');
+        return response.status(204).end();
+    }
+
     if (request.method !== 'POST') {
         response.setHeader('Allow', 'POST');
         return response.status(405).json({ ok: false, reason: 'method' });
