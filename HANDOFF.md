@@ -70,17 +70,20 @@
 2026-12-11: согласовано владельцем, `git push origin main` выполнен.
 Домен `www.aiwebagency.ru` подключён к Vercel, SSL выпущен, apex редиректит на www.
 
-### P2 · Перенос статики на GitHub Pages — `in-progress`
+### P2 · Перенос статики на GitHub Pages — `done`
 Владелец: **OpenCode**
 Файлы: `CNAME`, `.nojekyll`, `site.js`, `api/lead.js`, `tests/lead.test.mjs`, `README.md`
-Сделано: репозиторий открыт, Pages включён (main, корень), домен `www.aiwebagency.ru`
-привязан, сборка `c299a38` готова и отдаётся с IP GitHub Pages. Форма отправляет
-заявки на Vercel `https://ai-web-agency-azure.vercel.app/api/lead` (CORS + OPTIONS).
+Сделано: репозиторий открыт, Pages включён (main, корень), форма отправляет заявки
+на Vercel `https://ai-web-agency-azure.vercel.app/api/lead` (CORS + OPTIONS).
 DNS у Рег.ру переключён владельцем 2026-12-15: `@` A 185.199.108–111.153,
-`www` CNAME `neiroshef-ship-it.github.io.`. HTTP-сайт работает с GitHub Pages
-быстро (все файлы и превью 200). HTTPS ждёт выпуск сертификата: в кэше DNS
-GitHub до ~23:40 UTC 2026-12-15 держится старый CNAME на Vercel (TTL 21600);
-после истечения — проверить `pages/health`, включить Enforce HTTPS.
+`www` CNAME `neiroshef-ship-it.github.io.`. HTTP-сайт с GitHub Pages работает
+быстро (все файлы и превью 200).
+2026-12-16: HTTPS-сертификат для `www` не выпускался, т.к. резолвер GitHub
+продолжал видеть старый CNAME на Vercel (кэш TTL 6–24 ч). Переключили основной
+домен Pages на apex `aiwebagency.ru` — сертификат выпущен сразу, Enforce HTTPS
+включён, `www` редиректит на apex. Canonical/OG/JSON-LD/sitemap/robots переведены
+на `https://aiwebagency.ru/`. `www` попадёт в SAN сертификата после обновления
+кэша DNS у GitHub (следить за `pages/health`, alt_domain `www.aiwebagency.ru`).
 
 ## Журнал
 
@@ -100,3 +103,6 @@ GitHub до ~23:40 UTC 2026-12-15 держится старый CNAME на Verce
   Pages из `main`, `CNAME` = `www.aiwebagency.ru`, `.nojekyll`; сборка `c299a38`
   отдаёт страницу с IP GitHub Pages. `api/lead.js` получил CORS и `OPTIONS`,
   `site.js` на GitHub Pages шлёт форму на Vercel; тесты 15/15. Ждём смену DNS.
+- 2026-12-16 · OpenCode: DNS переключён; `pages/health` для `www` держал старый
+  CNAME из кэша. Основной домен Pages переведён на apex `aiwebagency.ru` —
+  сертификат Let's Encrypt выпущен, Enforce HTTPS включён; адреса в коде обновлены.

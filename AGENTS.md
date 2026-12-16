@@ -10,7 +10,7 @@
 демонстрационных сайтов-концептов. Чистые HTML, CSS и JavaScript без фреймворка
 и сборки. На Vercel работает одна serverless-функция `api/lead.js`.
 
-- Боевой адрес: https://www.aiwebagency.ru/
+- Боевой адрес: https://aiwebagency.ru/
 - Репозиторий: https://github.com/neiroshef-ship-it/ai-web-agency (приватный)
 - Деплой: push в `main` → Vercel собирает автоматически
 

@@ -4,7 +4,7 @@
 ценами, шесть демонстрационных концептов, интерактивный подбор решения, процесс
 работы, FAQ и форма заявки с отправкой в Telegram.
 
-**Публичный адрес:** https://www.aiwebagency.ru/
+**Публичный адрес:** https://aiwebagency.ru/
 
 ## Что внутри
 
@@ -52,10 +52,10 @@ python -m http.server 4173 --bind 127.0.0.1
 ## Хостинг: GitHub Pages + функция на Vercel
 
 Статическая часть сайта раздаётся с **GitHub Pages** из ветки `main` (корень
-репозитория). В корне лежат `CNAME` с доменом `www.aiwebagency.ru` и `.nojekyll`.
-После первого включения Pages в настройках репозитория (Settings → Pages:
-Source = Deploy from a branch, Branch = `main`, папка `/`) каждый push в `main`
-обновляет сайт автоматически.
+репозитория). В корне лежат `CNAME` с доменом `aiwebagency.ru` (основной адрес) и
+`.nojekyll`. После первого включения Pages в настройках репозитория (Settings →
+Pages: Source = Deploy from a branch, Branch = `main`, папка `/`) каждый push в
+`main` обновляет сайт автоматически.
 
 DNS у регистратора для GitHub Pages:
 
@@ -64,8 +64,9 @@ DNS у регистратора для GitHub Pages:
 | `@` | A | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` |
 | `www` | CNAME | `neiroshef-ship-it.github.io.` |
 
-HTTPS-сертификат GitHub выпускает автоматически после того, как DNS начнёт
-указывать на Pages (Settings → Pages → Enforce HTTPS).
+Основной адрес — `https://aiwebagency.ru/`; `www.aiwebagency.ru` перенаправляется
+на него. HTTPS-сертификат GitHub выпускает автоматически после того, как DNS
+начнёт указывать на Pages (Settings → Pages → Enforce HTTPS).
 
 Форма заявки по-прежнему отправляет данные в serverless-функцию `api/lead.js`,
 которая работает на Vercel (`https://ai-web-agency-azure.vercel.app/api/lead`):

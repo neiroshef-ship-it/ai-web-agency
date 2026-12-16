@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /demo.html
 
-Sitemap: https://www.aiwebagency.ru/sitemap.xml
+Sitemap: https://aiwebagency.ru/sitemap.xml
