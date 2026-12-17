@@ -82,8 +82,12 @@ DNS у Рег.ру переключён владельцем 2026-12-15: `@` A 1
 продолжал видеть старый CNAME на Vercel (кэш TTL 6–24 ч). Переключили основной
 домен Pages на apex `aiwebagency.ru` — сертификат выпущен сразу, Enforce HTTPS
 включён, `www` редиректит на apex. Canonical/OG/JSON-LD/sitemap/robots переведены
-на `https://aiwebagency.ru/`. `www` попадёт в SAN сертификата после обновления
-кэша DNS у GitHub (следить за `pages/health`, alt_domain `www.aiwebagency.ru`).
+на `https://aiwebagency.ru/`.
+2026-12-17: после того как `pages/health` подтвердил оба домена, сертификат
+на `aiwebagency.ru` + `www.aiwebagency.ru` всё равно завис в `new` (сбой GitHub
+Pages). Помог полный сброс: custom domain удалён, через 22 минуты возвращён apex.
+Сертификат `approved` на оба имени (до 17.03.2027), `https_enforced=true`;
+`https://www.aiwebagency.ru/` → `301` → `https://aiwebagency.ru/`.
 
 ## Журнал
 
@@ -106,3 +110,6 @@ DNS у Рег.ру переключён владельцем 2026-12-15: `@` A 1
 - 2026-12-16 · OpenCode: DNS переключён; `pages/health` для `www` держал старый
   CNAME из кэша. Основной домен Pages переведён на apex `aiwebagency.ru` —
   сертификат Let's Encrypt выпущен, Enforce HTTPS включён; адреса в коде обновлены.
+- 2026-12-17 · OpenCode: сертификат на apex+www завис в `new`; полный сброс
+  custom domain (удаление → пауза 22 мин → возврат apex) сработал: `approved`
+  на оба домена, `https_enforced=true`, `https://www` → `301` → `https://aiwebagency.ru/`.
